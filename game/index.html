@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HELIOGRAPH — 2.5D Corona Slingshot, Discovery Choices &amp; Terminator Rover</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="observatory-shell">
+    <!-- 主渲染画布（2.5D 倾斜天球仪轨道 / 精雕晨昏线地表 / 航程天文图谱） -->
+    <canvas id="viewport" width="1280" height="800"></canvas>
+
+    <!-- 顶部黄铜天文仪主仪表栏 -->
+    <header id="hud-top" class="brass-bar">
+      <div class="brand-plate">
+        <div class="brand-title">HELIOGRAPH</div>
+        <div id="vessel-subtitle" class="brand-sub">SV HELIOS-4 · ORRERY BASIN</div>
+      </div>
+
+      <div class="gauges-row">
+        <div class="gauge-cell">
+          <div class="gauge-head">
+            <span id="lbl-fuel" class="gauge-label">FUEL</span>
+            <span id="val-fuel" class="gauge-num tone-gold">18 / 120</span>
+          </div>
+          <div class="gauge-track"><div id="bar-fuel" class="gauge-fill fill-gold" style="width:15%"></div></div>
+        </div>
+
+        <div class="gauge-cell">
+          <div class="gauge-head">
+            <span class="gauge-label">HULL</span>
+            <span id="val-hull" class="gauge-num tone-cyan">90%</span>
+          </div>
+          <div class="gauge-track"><div id="bar-hull" class="gauge-fill fill-cyan" style="width:90%"></div></div>
+        </div>
+
+        <div class="gauge-cell">
+          <div class="gauge-head">
+            <span id="lbl-thermal" class="gauge-label">HEAT</span>
+            <span id="val-heat" class="gauge-num tone-amber">44°</span>
+          </div>
+          <div class="gauge-track"><div id="bar-heat" class="gauge-fill fill-amber" style="width:44%"></div></div>
+        </div>
+
+        <div class="gauge-cell">
+          <div class="gauge-head">
+            <span class="gauge-label">CORONA</span>
+            <span id="val-day" class="gauge-num tone-ember">DAY 24 / 60</span>
+          </div>
+          <div class="gauge-track"><div id="bar-day" class="gauge-fill fill-ember" style="width:40%"></div></div>
+        </div>
+      </div>
+
+      <div class="score-plate">
+        <div class="score-metric">
+          <span class="score-label">ARCHIVE DATA</span>
+          <span id="val-data" class="score-val tone-gold">2,740</span>
+        </div>
+        <div class="score-divider"></div>
+        <div class="score-metric">
+          <span class="score-label">BEACONS</span>
+          <span id="val-beacons" class="score-val tone-cyan">2 / 3</span>
+        </div>
+        <div class="score-divider"></div>
+        <div class="score-metric">
+          <span class="score-label">WORLDS</span>
+          <span id="val-worlds" class="score-val tone-ivory">4 / 8</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 顶部居中发现横幅（仅地表或普通发现提示显示，避免遮挡2.5D全景恒星） -->
+    <section id="discovery-banner" class="brass-card hidden" aria-live="polite">
+      <div class="banner-eyebrow" id="banner-eyebrow">NEW DISCOVERY · ROUTE REWRITTEN</div>
+      <div class="banner-title" id="banner-title">CRYO-VANE LATTICE · VESPERA RINGS</div>
+      <div class="banner-effect" id="banner-effect">UNLOCKED HEAT SHIELD LV.2 — INNER WORLD PYROS-I REACHABLE (+480 DATA)</div>
+    </section>
+
+    <!-- 右侧统一黄铜仪表侧栏：返航燃料缺口预警 + 选定天体遥测 + 发现日志 -->
+    <aside id="right-dock">
+      <section id="forecast-card" class="brass-card">
+        <div class="panel-header">
+          <span id="forecast-title" class="panel-title">RETURN &amp; CORONA FORECAST</span>
+          <span id="forecast-badge" class="panel-badge badge-danger">SHORTFALL</span>
+        </div>
+        <div id="forecast-alert" class="alert-strip alert-danger">
+          SHORTFALL -4 FUEL — SKIM COMET OR SLINGSHOT
+        </div>
+        <div class="mini-stats-grid" id="forecast-grid">
+          <div class="mini-stat">
+            <span id="lbl-mini-1" class="mini-label">NEED HOME</span>
+            <strong id="val-need-home" class="mini-val tone-ivory">22 FUEL</strong>
+          </div>
+          <div class="mini-stat">
+            <span id="lbl-mini-2" class="mini-label">CORONA → BELT II</span>
+            <strong id="val-corona-eta" class="mini-val tone-ember">4.2 DAYS</strong>
+          </div>
+          <div class="mini-stat">
+            <span id="lbl-mini-3" class="mini-label">SLINGSHOT GAIN</span>
+            <strong id="val-sling-gain" class="mini-val tone-jade">+164 m/s · -16F</strong>
+          </div>
+          <div class="mini-stat">
+            <span id="lbl-mini-4" class="mini-label">ACTIVE UNLOCKS</span>
+            <strong id="val-unlock-count" class="mini-val tone-cyan">2 / 4 FIT</strong>
+          </div>
+        </div>
+      </section>
+
+      <section id="log-panel" class="brass-card">
+        <div class="panel-header">
+          <span class="panel-title">EXPEDITION FIELD LOG</span>
+          <span id="log-count" class="panel-meta">5 ENTRIES</span>
+        </div>
+        <ul id="discovery-log"></ul>
+        <div class="unlocks-strip">
+          <div class="unlocks-head">DISCOVERY UNLOCKS</div>
+          <div id="unlock-chips" class="chips-grid"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 分支发现二选一抉择面板（直击评委准则 2：发现改写下一步行动） -->
+    <section id="dilemma-modal" class="brass-card hidden" role="dialog" aria-label="Discovery Choice">
+      <div class="dilemma-eyebrow" id="dilemma-eyebrow">DISCOVERY LANDED · VESPER BEACON (BELT III)</div>
+      <h2 class="dilemma-title" id="dilemma-title">VESPER BEACON PHASE RELAY</h2>
+      <p class="dilemma-body" id="dilemma-body"></p>
+      <div class="dilemma-choices">
+        <button id="btn-choice-a" class="choice-card choice-cyan" type="button">
+          <div class="choice-head">
+            <span class="choice-key">OPTION A · [1]</span>
+            <span id="choice-a-tag" class="choice-tag">REFIT · -30% GRAVITY BURN</span>
+          </div>
+          <div id="choice-a-title" class="choice-title">INSTALL SLINGSHOT CAPACITOR</div>
+          <div id="choice-a-pills" class="choice-pills"></div>
+          <div id="choice-a-desc" class="choice-desc"></div>
+        </button>
+
+        <button id="btn-choice-b" class="choice-card choice-gold" type="button">
+          <div class="choice-head">
+            <span class="choice-key">OPTION B · [2]</span>
+            <span id="choice-b-tag" class="choice-tag">REVEAL BELT III · ×3.0 DATA</span>
+          </div>
+          <div id="choice-b-title" class="choice-title">DECODE UMBRAL VAULT BEARING</div>
+          <div id="choice-b-pills" class="choice-pills"></div>
+          <div id="choice-b-desc" class="choice-desc"></div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 底部操作栏 -->
+    <footer id="hud-bottom" class="brass-footer">
+      <div id="controls-strip" class="controls-strip"></div>
+      <div class="mode-buttons">
+        <button id="btn-scan" class="cmd-btn cmd-cyan" type="button">SPACE · ECHO SCAN</button>
+        <button id="btn-land" class="cmd-btn cmd-gold" type="button">L · LAND ROVER</button>
+        <button id="btn-choice" class="cmd-btn" type="button">F · CHOICE</button>
+        <button id="btn-atlas" class="cmd-btn" type="button">G · VOYAGE ATLAS</button>
+        <button id="btn-mute" class="cmd-btn cmd-dim" type="button">V · AUDIO</button>
+      </div>
+    </footer>
+
+    <!-- 开场覆盖层 -->
+    <div id="title-overlay" class="overlay hidden">
+      <div class="title-modal brass-card">
+        <div class="title-kicker">SOL-IX IS COLLAPSING · 60 DAYS UNTIL CORONA CONSUMPTION</div>
+        <h1 class="hero-title">HELIOGRAPH</h1>
+        <p class="hero-tagline">
+          Navigate a 2.5D inclined brass orrery, skim gas giants and cryo-comets to overcome return fuel shortfalls,
+          drive your terminator rover between lava and glacier, and decide how every discovery rewrites your route home.
+        </p>
+        <div class="rules-trio">
+          <div class="rule-pill">
+            <strong>1. SLINGSHOT &amp; COMET SKIM</strong>
+            <span>Bend around Vespera-IV for -60% burn or graze Comet Boreal's ice tail to erase fuel shortfall.</span>
+          </div>
+          <div class="rule-pill">
+            <strong>2. DISCOVERY CHOICES</strong>
+            <span>Every beacon presents a strategic fork: refit your ship immediately or expose cloaked ×3.0 worlds.</span>
+          </div>
+          <div class="rule-pill">
+            <strong>3. TERMINATOR ROVER</strong>
+            <span>Land on tidally locked worlds: sunlit lava charges solar cells (+Heat); dark ice holds ×2.5 relics.</span>
+          </div>
+        </div>
+        <button id="btn-launch" class="launch-btn" type="button">LAUNCH SV HELIOS-4 [ENTER]</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
