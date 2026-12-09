@@ -1,0 +1,6 @@
+[
+  { "name": "1-orbit-slingshot.jpg", "query": "?shot=orbit&seed=7" },
+  { "name": "2-discovery-dilemma.jpg", "query": "?shot=dilemma&seed=7" },
+  { "name": "3-terminator-rover.jpg", "query": "?shot=surface&seed=7" },
+  { "name": "4-voyage-atlas.jpg", "query": "?shot=atlas&seed=7" }
+]
